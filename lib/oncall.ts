@@ -395,7 +395,7 @@ export async function runOnCall(input: OnCallInput, deps: OnCallDeps): Promise<R
             {
               role: "system",
               content:
-                'You fix production bugs with the smallest correct change. Keep the existing behavior for valid input and don\'t change tests. Bad input should be handled (skipped, defaulted or rejected with a clear Error message), never crash with a TypeError or RangeError. Edits are search/replace blocks: "search" is copied exactly from the file WITHOUT the line-number gutter, matches exactly once, and is 1 to 8 lines. Reply with JSON: {"file":"path","edits":[{"search":"...","replace":"..."}],"summary":"what you changed, one sentence","prevention":"one sentence on how to stop this class of bug"}',
+                'You fix production bugs with the smallest correct change. Keep the existing behavior for valid input and don\'t change tests. Bad input must never crash with a TypeError or RangeError. Reject it with a clear Error message (for example a missing product or an unknown region). Never paper over it with silent defaults like 0, an empty string or a guessed value, because that hides the bug and can charge the wrong amount. Guard every unsafe access on the crashing path, not only the line in the stack. Edits are search/replace blocks: "search" is copied exactly from the file WITHOUT the line-number gutter, matches exactly once, and is 1 to 8 lines. Reply with JSON: {"file":"path","edits":[{"search":"...","replace":"..."}],"summary":"what you changed, one sentence","prevention":"one sentence on how to stop this class of bug"}',
             },
             {
               role: "user",
