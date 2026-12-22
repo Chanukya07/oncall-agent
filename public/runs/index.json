@@ -1,1 +1,12 @@
-{"runs":[]}
+{
+ "runs": [
+  {
+   "file": "removed-product.json",
+   "incident": "removed-product",
+   "title": "Checkout fails for a saved cart",
+   "date": "2026-12-22",
+   "fixed": true,
+   "seconds": 75
+  }
+ ]
+}
