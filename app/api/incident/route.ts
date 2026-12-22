@@ -11,16 +11,21 @@ const MAX_REPO_KB = 30_000;
 export async function GET(req: Request) {
   const check = await selfCheck(new URL(req.url).searchParams.get("check"));
   if (check) return Response.json(check);
-  return Response.json({ live: hasKey() && Boolean(process.env.DEMO_CODE) });
+  return Response.json({ live: hasKey() && invites().length > 0 });
+}
+
+// Live runs open through share links (/?invite=TOKEN). Tokens live in INVITE_TOKENS, comma-separated.
+function invites() {
+  return (process.env.INVITE_TOKENS ?? "").split(",").map((t) => t.trim()).filter((t) => t.length >= 12);
 }
 
 export async function POST(req: Request) {
-  const body = (await req.json().catch(() => ({}))) as { code?: string; demo?: string; repo?: string; error?: string; hint?: string };
-  if (!hasKey() || !process.env.DEMO_CODE) {
+  const body = (await req.json().catch(() => ({}))) as { invite?: string; demo?: string; repo?: string; error?: string; hint?: string };
+  if (!hasKey() || invites().length === 0) {
     return Response.json({ error: "Live runs are off on this deployment. Saved runs still replay." }, { status: 503 });
   }
-  if (!body.code || body.code !== process.env.DEMO_CODE) {
-    return Response.json({ error: "Live runs need the access code. Saved runs are open to everyone." }, { status: 401 });
+  if (!body.invite || !invites().includes(body.invite)) {
+    return Response.json({ error: "Live runs open from a share link. Saved runs are open to everyone." }, { status: 401 });
   }
 
   let input: OnCallInput;

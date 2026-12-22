@@ -48,7 +48,7 @@ Environment variables for live runs:
 | Name | What it does |
 | --- | --- |
 | `OPENROUTER_API_KEY` | Model key (free models only) |
-| `DEMO_CODE` | Access code that guards live runs |
+| `INVITE_TOKENS` | Comma-separated tokens. Live runs open from a share link `/?invite=TOKEN`; anyone without one can still break the store and watch replays |
 | `CHECK_CODE` | Guards the `GET /api/incident?check=` key self-check |
 
 Sandboxes authenticate with the project's Vercel OIDC token when deployed.

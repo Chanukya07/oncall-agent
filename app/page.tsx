@@ -104,7 +104,7 @@ ${timeline.map((t) => `- +${t.s}s ${t.text}`).join("\n")}
 
 export default function Page() {
   const [live, setLive] = useState<boolean | null>(null);
-  const [code, setCode] = useState("");
+  const [invite, setInvite] = useState("");
   const [events, setEvents] = useState<Timed[]>([]);
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<"live" | "replay" | null>(null);
@@ -115,10 +115,20 @@ export default function Page() {
   const [repoError, setRepoError] = useState("");
   const [hint, setHint] = useState("");
   const [copied, setCopied] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
   const stop = useRef(false);
   const runRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    // A share link (/?invite=TOKEN) turns on live runs for this browser.
+    const url = new URL(window.location.href);
+    const fromLink = url.searchParams.get("invite");
+    if (fromLink) {
+      localStorage.setItem("oncall-invite", fromLink);
+      url.searchParams.delete("invite");
+      window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    }
+    setInvite(fromLink || localStorage.getItem("oncall-invite") || "");
     fetch("/api/incident").then((r) => r.json()).then((d) => setLive(Boolean(d.live))).catch(() => setLive(false));
     fetch("/runs/index.json").then((r) => r.json()).then((d) => setSaved(d.runs ?? [])).catch(() => {});
   }, []);
@@ -139,7 +149,7 @@ export default function Page() {
     setMode("live");
     setTimeout(() => runRef.current?.scrollIntoView({ behavior: "smooth" }), 50);
     try {
-      const res = await fetch("/api/incident", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...payload, code }) });
+      const res = await fetch("/api/incident", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...payload, invite }) });
       if (!res.ok || !res.body) {
         const d = await res.json().catch(() => ({}));
         setFormError(d.error ?? `Request failed (${res.status})`);
@@ -243,8 +253,8 @@ export default function Page() {
                 </div>
               )}
               <div className="row" style={{ marginTop: 12 }}>
-                {live && (
-                  <button onClick={() => startLive({ demo: d.id })} disabled={busy || !code}>
+                {live && invite && (
+                  <button onClick={() => startLive({ demo: d.id })} disabled={busy || !invite}>
                     Page the agent
                   </button>
                 )}
@@ -258,12 +268,22 @@ export default function Page() {
           );
         })}
       </div>
-      {live && (
+      {live && !invite && (
+        <div className="hint">Live runs open from a share link, because sandboxes and model calls run on a free budget. Replays are open to everyone.</div>
+      )}
+      {live && invite && (
         <div className="row" style={{ marginTop: 12, alignItems: "center" }}>
-          <input className="code" placeholder="Access code" value={code} onChange={(e) => setCode(e.target.value)} disabled={busy} type="password" />
-          <span className="hint" style={{ margin: 0 }}>
-            Live runs need an access code because sandboxes and model calls run on a free budget. Replays are open to everyone.
-          </span>
+          <span className="pill">Live runs on</span>
+          <button
+            className="ghost"
+            onClick={() => {
+              navigator.clipboard.writeText(`${window.location.origin}/?invite=${encodeURIComponent(invite)}`);
+              setLinkCopied(true);
+              setTimeout(() => setLinkCopied(false), 1500);
+            }}
+          >
+            {linkCopied ? "Link copied" : "Copy share link"}
+          </button>
         </div>
       )}
       {live === false && <div className="hint">Live runs are off on this deployment. The store still fails for real, and saved runs replay.</div>}
@@ -277,7 +297,7 @@ export default function Page() {
           <textarea placeholder="Paste the error and stack trace from your logs" value={repoError} onChange={(e) => setRepoError(e.target.value)} disabled={busy} rows={6} />
           <input className="repo wide" placeholder="Optional: how it happens, e.g. calling slugify('') from src/index.js" value={hint} onChange={(e) => setHint(e.target.value)} disabled={busy} />
           <div className="row" style={{ marginTop: 10 }}>
-            <button onClick={() => startLive({ repo, error: repoError, hint })} disabled={busy || !live || !code || !repo || !repoError}>
+            <button onClick={() => startLive({ repo, error: repoError, hint })} disabled={busy || !live || !invite || !repo || !repoError}>
               Page the agent
             </button>
           </div>
